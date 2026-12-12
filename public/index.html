@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026北科女籃聖誕交換禮物</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Outfit:wght@600;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
+
+  <!-- Header -->
+  <header class="top-shell">
+    <div class="top-shell__inner">
+      <div class="brand">
+        <div class="brand__badge" aria-hidden="true">🎄</div>
+        <div>
+          <div class="brand__eyebrow">2026 NTUT WOMEN'S BASKETBALL · XMAS EXCHANGE</div>
+          <h1 class="brand__title">2026北科女籃聖誕交換禮物</h1>
+        </div>
+      </div>
+
+      <div class="perspective-switch" role="tablist" aria-label="視角切換">
+        <button id="btnViewFront" class="perspective-btn is-active" role="tab" aria-selected="true">
+          <span class="dot dot--front"></span>
+          活動前台
+        </button>
+        <button id="btnViewAdmin" class="perspective-btn" role="tab" aria-selected="false">
+          <span class="dot dot--admin"></span>
+          主辦人後台
+        </button>
+      </div>
+
+      <div class="meta-pills">
+        <span class="meta-pill">人數：<strong id="headerCount">20</strong> 人</span>
+        <span class="meta-pill">預算：<strong>300–500 元</strong></span>
+        <span class="meta-pill meta-pill--stage" id="headerStagePill">載入中...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- ==================== FRONTEND VIEW ==================== -->
+    <section id="frontendView" class="view-section">
+      <div class="stage-banner" id="frontStageBanner">
+        <div>
+          <div class="stage-banner__tag" id="frontStageTag">STAGE 1 · 聖誕許願登記</div>
+          <h2 class="stage-banner__title" id="frontStageTitle">找到你的名字，填下想收到的聖誕禮物！</h2>
+          <p class="stage-banner__desc" id="frontStageDesc">
+            點擊下方屬於你的方塊，輸入禮物全名（系統會立即產生注音首碼）與提示。送出後即鎖定，別人看不到你寫的內容喔！
+          </p>
+        </div>
+        <div class="stage-banner__schedule" id="frontScheduleInfo"></div>
+      </div>
+
+      <!-- STAGE 1 -->
+      <div id="frontStage1" class="stage-panel">
+        <div class="legend-row">
+          <span class="legend-item"><span class="swatch swatch--pending"></span>尚未填寫</span>
+          <span class="legend-item"><span class="swatch swatch--done"></span>已完成許願（已鎖定）</span>
+          <span class="legend-progress">進度：<strong id="frontWishProgress">0 / 20</strong></span>
+        </div>
+
+        <div id="frontNameGrid" class="name-grid" aria-label="隊員名單方塊"></div>
+      </div>
+
+      <!-- STAGE 1.5 -->
+      <div id="frontStageLocked" class="stage-panel is-hidden">
+        <div class="locked-card">
+          <div class="locked-card__icon">🎄⏳</div>
+          <h3>第一階段許願已截止，準備進入抽選！</h3>
+          <p>所有禮物清單已鎖定，請等待主辦人開放第二階段聖誕抽選。</p>
+          <div class="locked-card__time" id="lockedScheduleDetail"></div>
+        </div>
+      </div>
+
+      <!-- STAGE 2 -->
+      <div id="frontStage2" class="stage-panel is-hidden">
+        <div class="draw-layout">
+          <div class="draw-selector-card">
+            <h3>步驟 1：選擇你的名字</h3>
+            <p class="muted-text">請選擇自己的名字進行線上抽選。每人僅限抽一次，抽選後即鎖定不可更換。</p>
+            <div id="drawPlayerGrid" class="draw-player-grid"></div>
+          </div>
+
+          <div class="draw-action-card" id="drawActionPanel">
+            <div class="draw-empty-state" id="drawEmptyState">
+              <div class="draw-empty-state__icon">🎅</div>
+              <h4>請先在左側點選你的名字</h4>
+              <p>選好後即可進行專屬抽選，系統保證不會抽到自己、不重複、且全員皆可完成配對。</p>
+            </div>
+
+            <div class="draw-ready-state is-hidden" id="drawReadyState">
+              <div class="draw-who">目前抽選身分：<strong id="drawCurrentName"></strong></div>
+              <div class="mystery-box">
+                <div class="mystery-box__orb">🎁</div>
+                <p>還剩 <strong id="drawPoolCount">20</strong> 份神秘聖誕禮物待抽選</p>
+                <button id="btnExecuteDraw" class="primary-btn primary-btn--large">
+                  立即抽選屬於我的交換禮物！
+                </button>
+              </div>
+              <p class="draw-note">※ 抽出後只會顯示「注音」與「提示」，並立即鎖定不可更換。</p>
+            </div>
+
+            <div class="draw-result-state is-hidden" id="drawResultState">
+              <div class="lock-badge">🔒 已鎖定 · 不可再換</div>
+              <div class="draw-who">抽籤人：<strong id="drawResultPlayer"></strong></div>
+              <div class="drawn-gift-card">
+                <div class="drawn-gift-card__label">你抽到的禮物線索</div>
+                <div class="drawn-gift-card__zhuyin" id="drawResultZhuyin">ㄇ ㄐ</div>
+                <div class="drawn-gift-card__hint-wrap">
+                  <span class="hint-tag">提示</span>
+                  <span id="drawResultHint" class="drawn-gift-card__hint">生活用品</span>
+                </div>
+              </div>
+              <p class="draw-note">請記下注音與提示，期待第三階段當天揭曉吧！</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STAGE 3 -->
+      <div id="frontStage3" class="stage-panel is-hidden">
+        <div class="reveal-stage-card" id="frontRevealStage">
+          <div class="reveal-header">
+            <span class="reveal-order" id="frontRevealOrder">第 1 / 20 組</span>
+            <span class="reveal-status-pill" id="frontRevealStatusPill">猜謎時間：先看看注音與提示！</span>
+          </div>
+
+          <div class="reveal-main" id="frontRevealMain">
+            <div class="reveal-pair-row">
+              <div class="reveal-person-box">
+                <div class="reveal-person-box__label">抽到禮物的人</div>
+                <div class="reveal-person-box__name" id="frontRevealDrawer">—</div>
+              </div>
+              <div class="reveal-arrow">🎁 ➔</div>
+              <div class="reveal-person-box reveal-person-box--target">
+                <div class="reveal-person-box__label">許願的人</div>
+                <div class="reveal-person-box__name" id="frontRevealWisher">？？？</div>
+              </div>
+            </div>
+
+            <div class="reveal-clue-box">
+              <div class="reveal-clue-item">
+                <span class="clue-label">注音線索</span>
+                <span class="clue-zhuyin" id="frontRevealZhuyin">—</span>
+              </div>
+              <div class="reveal-clue-item">
+                <span class="clue-label">提示</span>
+                <span class="clue-hint" id="frontRevealHint">—</span>
+              </div>
+            </div>
+
+            <div class="reveal-answer-box is-hidden" id="frontRevealAnswerBox">
+              <div class="reveal-answer-box__label">🎄 禮物全名揭曉</div>
+              <div class="reveal-answer-box__name" id="frontRevealGiftName">—</div>
+            </div>
+          </div>
+
+          <div class="front-reveal-controls">
+            <button id="btnFrontRevealPrev" class="reveal-ctrl-btn">◀ 上一組</button>
+            <button id="btnFrontRevealToggle" class="reveal-ctrl-btn reveal-ctrl-btn--primary">✨ 揭曉答案（人名＋禮物全名）</button>
+            <button id="btnFrontRevealNext" class="reveal-ctrl-btn">下一組 ▶</button>
+          </div>
+        </div>
+
+        <div class="revealed-list-section">
+          <div class="revealed-list-header">
+            <h3>🎅 已公布紀錄</h3>
+            <span class="muted-text" id="revealedCountText">0 / 20 已揭曉</span>
+          </div>
+          <div id="frontRevealedGrid" class="revealed-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ADMIN VIEW ==================== -->
+    <section id="adminView" class="view-section is-hidden">
+      <!-- Admin Login Gate -->
+      <div id="adminLoginCard" class="locked-card">
+        <div class="locked-card__icon">🔐</div>
+        <h3>主辦人後台登入</h3>
+        <p class="muted-text">請輸入後台管理密碼（預設密碼為 <code>2026</code>，登入後可修改）。</p>
+        <div class="admin-login-row">
+          <input type="password" id="inputAdminPin" placeholder="輸入後台密碼" />
+          <button id="btnAdminLogin" class="primary-btn">登入後台</button>
+        </div>
+      </div>
+
+      <!-- Admin Dashboard -->
+      <div id="adminDashboard" class="admin-grid is-hidden">
+        <!-- Schedule & Stage -->
+        <div class="admin-card admin-card--wide">
+          <div class="admin-card__head">
+            <div>
+              <h2>📅 階段與時程控制</h2>
+              <p class="muted-text">設定第一階段截止（Stage 1 Close）與第二階段開放（Stage 2 Open）時間，並即時切換活動階段。</p>
+            </div>
+            <div class="mode-toggle">
+              <label class="switch-label">
+                <input type="checkbox" id="chkAutoSchedule" />
+                <span>依設定日期自動切換階段（關閉則由後台手動切換）</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="schedule-form-row">
+            <div class="field-group">
+              <label for="inputStage1Close">Stage 1 Close（許願截止時間）</label>
+              <input type="datetime-local" id="inputStage1Close" />
+            </div>
+            <div class="field-group">
+              <label for="inputStage2Open">Stage 2 Open（抽選開放時間）</label>
+              <input type="datetime-local" id="inputStage2Open" />
+            </div>
+            <div class="field-group">
+              <label for="selectManualStage">目前活動階段</label>
+              <select id="selectManualStage">
+                <option value="1">第一階段：許願填寫（前台開放登記）</option>
+                <option value="1.5">過渡鎖定：Stage 1 已截止、等待 Stage 2</option>
+                <option value="2">第二階段：線上抽選（1對1配對鎖定）</option>
+                <option value="3">第三階段：當天開獎公布（逐一揭曉）</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="admin-pin-row">
+            <label for="inputNewPin">修改後台密碼：</label>
+            <input type="password" id="inputNewPin" placeholder="輸入新密碼（至少4碼）" />
+            <button id="btnChangePin" class="secondary-btn">更新密碼</button>
+          </div>
+        </div>
+
+        <!-- Roster Setup -->
+        <div class="admin-card">
+          <div class="admin-card__head">
+            <div>
+              <h2>👥 隊員名單設定（方塊來源）</h2>
+              <p class="muted-text">目前共 <strong id="adminPlayerCount">20</strong> 人。</p>
+            </div>
+          </div>
+
+          <div class="add-player-row">
+            <input type="text" id="inputNewPlayer" placeholder="輸入隊員名字（例如：13號 小宇）" maxlength="20" />
+            <button id="btnAddPlayer" class="primary-btn">新增方塊</button>
+          </div>
+
+          <div class="bulk-roster-details">
+            <details>
+              <summary>批次匯入 / 編輯全部名單（一行一個名字）</summary>
+              <textarea id="textareaBulkRoster" rows="6" placeholder="每行輸入一個人名"></textarea>
+              <div class="bulk-actions">
+                <button id="btnApplyBulkRoster" class="secondary-btn">套用名單（會重置配對）</button>
+              </div>
+            </details>
+          </div>
+
+          <div id="adminRosterChips" class="admin-roster-chips"></div>
+        </div>
+
+        <!-- Stage 3 Presentation Controller -->
+        <div class="admin-card">
+          <div class="admin-card__head">
+            <div>
+              <h2>🎤 第三階段（當天）公布控制台</h2>
+              <p class="muted-text">與前台開獎畫面即時同步！先顯示注音與提示讓大家猜，再按下揭曉公布人名與禮物全名。</p>
+            </div>
+          </div>
+
+          <div class="presenter-controls">
+            <div class="presenter-status" id="adminPresenterStatus">
+              目前尚未進入第三階段（或尚未完成抽選）
+            </div>
+            <div class="presenter-buttons">
+              <button id="btnRevealPrev" class="secondary-btn">◀ 上一組</button>
+              <button id="btnRevealToggleAnswer" class="primary-btn">✨ 揭曉答案（人名＋禮物全名）</button>
+              <button id="btnRevealNext" class="secondary-btn">下一組 ▶</button>
+            </div>
+            <div class="presenter-sub-actions">
+              <button id="btnRevealAllReset" class="text-btn">重置公布順序到第 1 組</button>
+              <button id="btnResetDraws" class="text-btn">重置第二階段所有抽籤</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Full Monitoring Table -->
+        <div class="admin-card admin-card--wide">
+          <div class="admin-card__head">
+            <div>
+              <h2>📋 後台完整紀錄總表</h2>
+              <p class="muted-text">清楚記錄每位隊員的許願內容、注音、提示（可解鎖讓隊員重填），以及第二階段「誰抽到誰」的鎖定結果。</p>
+            </div>
+            <div class="admin-stats" id="adminStatsSummary"></div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>隊員人名</th>
+                  <th>許願禮物全名</th>
+                  <th>自動注音</th>
+                  <th>提示</th>
+                  <th>許願鎖定</th>
+                  <th>第二階段抽籤狀態（抽到誰）</th>
+                  <th>第三階段公布</th>
+                </tr>
+              </thead>
+              <tbody id="adminTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Stage 1 Wish Input Modal -->
+  <div id="wishModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <button id="btnCloseModal" class="modal-close" aria-label="關閉">✕</button>
+      <div class="modal-badge">🎄 第一階段 · 聖誕許願卡片</div>
+      <h2 id="modalTitle" class="modal-title">填寫交換禮物願望</h2>
+
+      <div class="sketch-box">
+        <div class="sketch-field">
+          <div class="sketch-tag">A · 你的人名</div>
+          <div class="sketch-name-display" id="modalPlayerName">—</div>
+        </div>
+
+        <div class="sketch-field">
+          <label class="sketch-tag" for="modalGiftInput">B · 想收到的禮物全名</label>
+          <input
+            type="text"
+            id="modalGiftInput"
+            class="sketch-input"
+            placeholder="例如：墨鏡、帽子、保溫杯、香氛蠟燭..."
+            maxlength="30"
+          />
+          <div class="zhuyin-preview-box">
+            <span class="zhuyin-preview-box__label">立即產生注音：</span>
+            <input
+              type="text"
+              id="modalZhuyinInput"
+              class="zhuyin-editable"
+              placeholder="輸入禮物後自動產生（如：ㄇㄐ）"
+              title="系統自動產生注音首碼，若有破音字也可手動微調"
+            />
+          </div>
+          <p class="field-helper">※ 系統會自動轉換每個字的注音首碼（如：墨鏡 → ㄇㄐ、帽子 → ㄇㄗ），若有破音字可微調。</p>
+        </div>
+
+        <div class="sketch-field">
+          <label class="sketch-tag" for="modalHintInput">C · 輸入提示</label>
+          <input
+            type="text"
+            id="modalHintInput"
+            class="sketch-input"
+            placeholder="例如：生活用品、運動相關、冬天保暖..."
+            maxlength="40"
+          />
+        </div>
+      </div>
+
+      <p class="lock-warning-text">🔒 送出儲存後即會鎖定，無法自行修改，請確認後再送出！</p>
+
+      <div class="modal-footer">
+        <button id="btnCancelModal" class="secondary-btn">取消</button>
+        <button id="btnSaveWish" class="primary-btn">確認送出並鎖定</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast is-hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
