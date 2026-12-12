@@ -48,6 +48,7 @@ body {
   height: 100vh;
   pointer-events: none;
   z-index: 60;
+  will-change: transform;
 }
 
 .is-hidden {
@@ -65,8 +66,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(250, 245, 238, 0.92);
-  backdrop-filter: blur(12px);
+  background: rgba(250, 245, 238, 0.97);
   border-bottom: 1px solid var(--border);
 }
 
@@ -1349,4 +1349,193 @@ body {
 .mini-icon-btn:disabled {
   opacity: 0.3;
   cursor: default;
+}
+
+/* ==================== Mobile (iOS & Android) Optimization ==================== */
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 640px) {
+  .top-shell {
+    position: static;
+  }
+
+  .top-shell__inner {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .brand__badge {
+    width: 38px;
+    height: 38px;
+    font-size: 1.2rem;
+    border-radius: 11px;
+  }
+
+  .brand__eyebrow {
+    font-size: 0.64rem;
+  }
+
+  .brand__title {
+    font-size: 1.06rem;
+  }
+
+  .perspective-switch {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .perspective-btn {
+    justify-content: center;
+    padding: 8px 10px;
+    font-size: 0.85rem;
+  }
+
+  .meta-pills {
+    width: 100%;
+    gap: 6px;
+  }
+
+  .meta-pill {
+    font-size: 0.78rem;
+    padding: 5px 10px;
+  }
+
+  .main-container {
+    padding: 14px 14px calc(48px + env(safe-area-inset-bottom));
+  }
+
+  .stage-banner {
+    padding: 16px 16px 16px 18px;
+    border-radius: 16px;
+    margin-bottom: 16px;
+  }
+
+  .stage-banner__title {
+    font-size: 1.18rem;
+  }
+
+  .stage-banner__desc {
+    font-size: 0.88rem;
+  }
+
+  .stage-banner__schedule {
+    width: 100%;
+    font-size: 0.8rem;
+  }
+
+  .legend-row {
+    gap: 10px;
+    font-size: 0.84rem;
+  }
+
+  .legend-progress {
+    margin-left: 0;
+  }
+
+  /* 2 crisp columns on mobile instead of 1 giant column */
+  .name-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .name-block {
+    padding: 12px 11px;
+    gap: 6px;
+    border-radius: 13px;
+  }
+
+  .name-block__name {
+    font-size: 0.98rem;
+  }
+
+  .name-block__status {
+    font-size: 0.74rem;
+  }
+
+  .draw-selector-card,
+  .draw-action-card,
+  .admin-card {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .draw-player-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .reveal-stage-card {
+    padding: 18px 14px;
+    border-radius: 18px;
+  }
+
+  .reveal-person-box {
+    padding: 12px;
+  }
+
+  .reveal-person-box__name {
+    font-size: 1.32rem;
+  }
+
+  .reveal-clue-box {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .clue-zhuyin {
+    font-size: 1.65rem;
+  }
+
+  .clue-hint {
+    font-size: 1.08rem;
+  }
+
+  .reveal-answer-box__name {
+    font-size: 1.55rem;
+  }
+
+  .front-reveal-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .reveal-ctrl-btn--primary {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+
+  .admin-login-row,
+  .add-player-row {
+    flex-direction: column;
+  }
+
+  /* Prevent iOS Safari auto-zoom on input focus (>= 16px) */
+  input,
+  select,
+  textarea,
+  .sketch-input,
+  .zhuyin-editable,
+  .field-group input,
+  .field-group select,
+  .add-player-row input,
+  .admin-login-row input,
+  .admin-pin-row input {
+    font-size: 16px !important;
+  }
+
+  .modal-card {
+    padding: 20px 16px;
+    max-height: 90dvh;
+    overflow-y: auto;
+  }
 }

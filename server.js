@@ -155,6 +155,22 @@ function buildPublicState(data) {
   };
 }
 
+function buildAdminState(data) {
+  ensureRevealOrder(data);
+  return {
+    stage: getEffectiveStage(data),
+    manualStage: data.manualStage,
+    autoSchedule: data.autoSchedule,
+    stage1Close: data.stage1Close,
+    stage2Open: data.stage2Open,
+    players: data.players,
+    revealOrder: data.revealOrder,
+    revealIndex: data.revealIndex,
+    revealAnswerShown: data.revealAnswerShown,
+    revealedIds: data.revealedIds
+  };
+}
+
 function requireAdmin(req, res, next) {
   const pin = req.headers["x-admin-pin"];
   if (!pin || pin !== db.adminPin) {
@@ -293,19 +309,7 @@ app.post("/api/admin/login", (req, res) => {
 });
 
 app.get("/api/admin/state", requireAdmin, (req, res) => {
-  ensureRevealOrder(db);
-  res.json({
-    stage: getEffectiveStage(db),
-    manualStage: db.manualStage,
-    autoSchedule: db.autoSchedule,
-    stage1Close: db.stage1Close,
-    stage2Open: db.stage2Open,
-    players: db.players,
-    revealOrder: db.revealOrder,
-    revealIndex: db.revealIndex,
-    revealAnswerShown: db.revealAnswerShown,
-    revealedIds: db.revealedIds
-  });
+  res.json(buildAdminState(db));
 });
 
 app.post("/api/admin/schedule", requireAdmin, async (req, res) => {
@@ -317,7 +321,7 @@ app.post("/api/admin/schedule", requireAdmin, async (req, res) => {
     if (typeof stage2Open === "string") db.stage2Open = stage2Open;
     if (db.manualStage === "3") ensureRevealOrder(db);
     await saveDb(db);
-    res.json({ ok: true });
+    res.json({ ok: true, adminState: buildAdminState(db), publicState: buildPublicState(db) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -412,7 +416,7 @@ app.post("/api/admin/players/unlock-wish", requireAdmin, async (req, res) => {
     if (!player) return res.status(404).json({ error: "找不到該隊員" });
     player.wishLocked = false;
     await saveDb(db);
-    res.json({ ok: true });
+    res.json({ ok: true, adminState: buildAdminState(db), publicState: buildPublicState(db) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -426,14 +430,14 @@ app.post("/api/admin/players/move", requireAdmin, async (req, res) => {
 
     const targetIdx = direction === "up" ? idx - 1 : direction === "down" ? idx + 1 : -1;
     if (targetIdx < 0 || targetIdx >= db.players.length) {
-      return res.json({ ok: true });
+      return res.json({ ok: true, adminState: buildAdminState(db), publicState: buildPublicState(db) });
     }
 
     const temp = db.players[idx];
     db.players[idx] = db.players[targetIdx];
     db.players[targetIdx] = temp;
     await saveDb(db);
-    res.json({ ok: true });
+    res.json({ ok: true, adminState: buildAdminState(db), publicState: buildPublicState(db) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -448,7 +452,7 @@ app.post("/api/admin/players/rename", requireAdmin, async (req, res) => {
     if (!player) return res.status(404).json({ error: "找不到該隊員" });
     player.name = clean;
     await saveDb(db);
-    res.json({ ok: true });
+    res.json({ ok: true, adminState: buildAdminState(db), publicState: buildPublicState(db) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

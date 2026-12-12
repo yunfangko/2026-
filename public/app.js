@@ -2,6 +2,7 @@
   let view = "front"; // 'front' | 'admin'
   let adminPin = sessionStorage.getItem("ntut_admin_pin") || "";
   let publicState = null;
+  let lastPublicJson = "";
   let adminState = null;
   let selectedDrawPlayerId = null;
   let activeWishPlayerId = null;
@@ -37,9 +38,13 @@
     return data;
   }
 
-  async function refreshPublic() {
+  async function refreshPublic(forceRender = false) {
     try {
-      publicState = await apiGet("/api/public/state");
+      const next = await apiGet("/api/public/state");
+      const nextJson = JSON.stringify(next);
+      if (!forceRender && nextJson === lastPublicJson) return;
+      lastPublicJson = nextJson;
+      publicState = next;
       render();
     } catch (err) {
       showToast(err.message);
@@ -385,18 +390,20 @@
       `;
       tr.querySelector(".move-up-btn").addEventListener("click", async () => {
         try {
-          await apiPost("/api/admin/players/move", { playerId: p.id, direction: "up" }, true);
-          await refreshPublic();
-          await refreshAdmin();
+          const res = await apiPost("/api/admin/players/move", { playerId: p.id, direction: "up" }, true);
+          if (res.adminState) adminState = res.adminState;
+          if (res.publicState) { publicState = res.publicState; lastPublicJson = JSON.stringify(publicState); }
+          render();
         } catch (err) {
           showToast(err.message);
         }
       });
       tr.querySelector(".move-down-btn").addEventListener("click", async () => {
         try {
-          await apiPost("/api/admin/players/move", { playerId: p.id, direction: "down" }, true);
-          await refreshPublic();
-          await refreshAdmin();
+          const res = await apiPost("/api/admin/players/move", { playerId: p.id, direction: "down" }, true);
+          if (res.adminState) adminState = res.adminState;
+          if (res.publicState) { publicState = res.publicState; lastPublicJson = JSON.stringify(publicState); }
+          render();
         } catch (err) {
           showToast(err.message);
         }
@@ -405,9 +412,10 @@
         const nextName = prompt("輸入新的隊員名字（不會影響已填寫的許願與抽籤）：", p.name);
         if (!nextName || nextName.trim() === p.name) return;
         try {
-          await apiPost("/api/admin/players/rename", { playerId: p.id, name: nextName.trim() }, true);
-          await refreshPublic();
-          await refreshAdmin();
+          const res = await apiPost("/api/admin/players/rename", { playerId: p.id, name: nextName.trim() }, true);
+          if (res.adminState) adminState = res.adminState;
+          if (res.publicState) { publicState = res.publicState; lastPublicJson = JSON.stringify(publicState); }
+          render();
           showToast(`已改名為：${nextName.trim()}`);
         } catch (err) {
           showToast(err.message);
@@ -417,9 +425,10 @@
       if (unlockBtn) {
         unlockBtn.addEventListener("click", async () => {
           try {
-            await apiPost("/api/admin/players/unlock-wish", { playerId: p.id }, true);
-            await refreshPublic();
-            await refreshAdmin();
+            const res = await apiPost("/api/admin/players/unlock-wish", { playerId: p.id }, true);
+            if (res.adminState) adminState = res.adminState;
+            if (res.publicState) { publicState = res.publicState; lastPublicJson = JSON.stringify(publicState); }
+            render();
             showToast(`🔓 已解鎖 ${p.name} 的許願卡片`);
           } catch (err) {
             showToast(err.message);
@@ -450,17 +459,21 @@
   function initSnowfall() {
     const canvas = document.getElementById("snowCanvas");
     if (!canvas) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      canvas.style.display = "none";
+      return;
+    }
     const ctx = canvas.getContext("2d");
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
 
-    const flakes = Array.from({ length: 55 }, () => ({
+    const flakes = Array.from({ length: 28 }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: Math.random() * 2.6 + 1.2,
-      vy: Math.random() * 0.8 + 0.35,
+      r: Math.random() * 2.4 + 1.2,
+      vy: Math.random() * 1.1 + 0.55,
       vx: Math.random() * 0.5 - 0.25,
-      alpha: Math.random() * 0.55 + 0.25
+      alpha: Math.random() * 0.5 + 0.28
     }));
 
     window.addEventListener("resize", () => {
@@ -468,8 +481,15 @@
       height = canvas.height = window.innerHeight;
     });
 
-    function tick() {
+    let lastTime = 0;
+    function tick(now) {
+      requestAnimationFrame(tick);
+      if (document.hidden || now - lastTime < 33) return; // ~30fps cap & pause when hidden
+      lastTime = now;
+
       ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+      ctx.beginPath();
       for (const f of flakes) {
         f.y += f.vy;
         f.x += f.vx;
@@ -479,20 +499,18 @@
         }
         if (f.x > width + 6) f.x = -6;
         if (f.x < -6) f.x = width + 6;
-        ctx.beginPath();
+        ctx.moveTo(f.x + f.r, f.y);
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
-        ctx.fill();
       }
-      requestAnimationFrame(tick);
+      ctx.fill();
     }
-    tick();
+    requestAnimationFrame(tick);
   }
 
   // ==================== Event Bindings ====================
   document.getElementById("btnViewFront").addEventListener("click", () => {
     view = "front";
-    refreshPublic();
+    refreshPublic(true);
   });
 
   document.getElementById("btnViewAdmin").addEventListener("click", () => {
@@ -589,7 +607,7 @@
   // Admin Schedule & Actions
   async function saveSchedule() {
     try {
-      await apiPost(
+      const res = await apiPost(
         "/api/admin/schedule",
         {
           autoSchedule: document.getElementById("chkAutoSchedule").checked,
@@ -599,8 +617,9 @@
         },
         true
       );
-      await refreshPublic();
-      await refreshAdmin();
+      if (res.adminState) adminState = res.adminState;
+      if (res.publicState) { publicState = res.publicState; lastPublicJson = JSON.stringify(publicState); }
+      render();
       showToast("已更新階段設定");
     } catch (err) {
       showToast(err.message);
@@ -680,11 +699,11 @@
   });
 
   initSnowfall();
-  refreshPublic();
-  // Keep multiple teammates in sync every 5 seconds
+  refreshPublic(true);
+  // Keep multiple teammates in sync every 10 seconds when tab is visible
   setInterval(() => {
-    if (view === "front" && !activeWishPlayerId) {
-      refreshPublic();
+    if (!document.hidden && view === "front" && !activeWishPlayerId) {
+      refreshPublic(false);
     }
-  }, 5000);
+  }, 10000);
 })();
