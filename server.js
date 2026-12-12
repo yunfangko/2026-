@@ -418,6 +418,42 @@ app.post("/api/admin/players/unlock-wish", requireAdmin, async (req, res) => {
   }
 });
 
+app.post("/api/admin/players/move", requireAdmin, async (req, res) => {
+  try {
+    const { playerId, direction } = req.body || {};
+    const idx = db.players.findIndex((p) => p.id === playerId);
+    if (idx === -1) return res.status(404).json({ error: "找不到該隊員" });
+
+    const targetIdx = direction === "up" ? idx - 1 : direction === "down" ? idx + 1 : -1;
+    if (targetIdx < 0 || targetIdx >= db.players.length) {
+      return res.json({ ok: true });
+    }
+
+    const temp = db.players[idx];
+    db.players[idx] = db.players[targetIdx];
+    db.players[targetIdx] = temp;
+    await saveDb(db);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post("/api/admin/players/rename", requireAdmin, async (req, res) => {
+  try {
+    const { playerId, name } = req.body || {};
+    const clean = String(name || "").trim();
+    if (!clean) return res.status(400).json({ error: "名字不能為空" });
+    const player = db.players.find((p) => p.id === playerId);
+    if (!player) return res.status(404).json({ error: "找不到該隊員" });
+    player.name = clean;
+    await saveDb(db);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.post("/api/admin/reveal/reset", requireAdmin, async (req, res) => {
   try {
     db.revealIndex = 0;

@@ -361,8 +361,17 @@
       const isRevealed = adminState.revealedIds.includes(p.id);
       const tr = document.createElement("tr");
       tr.innerHTML = `
-        <td>${idx + 1}</td>
-        <td><strong>${escapeHtml(p.name)}</strong></td>
+        <td>
+          <div class="order-cell">
+            <span>${idx + 1}</span>
+            <button type="button" class="mini-icon-btn move-up-btn" title="往上移" ${idx === 0 ? "disabled" : ""}>▲</button>
+            <button type="button" class="mini-icon-btn move-down-btn" title="往下移" ${idx === adminState.players.length - 1 ? "disabled" : ""}>▼</button>
+          </div>
+        </td>
+        <td>
+          <strong>${escapeHtml(p.name)}</strong>
+          <button type="button" class="mini-icon-btn rename-btn" title="修改名字（保留許願與抽籤紀錄）">✏️</button>
+        </td>
         <td>${p.gift ? escapeHtml(p.gift) : '<span class="pill-wait">未填寫</span>'}</td>
         <td><code>${p.zhuyin ? escapeHtml(p.zhuyin) : "—"}</code></td>
         <td>${p.hint ? escapeHtml(p.hint) : "—"}</td>
@@ -374,6 +383,36 @@
         <td>${target ? `<span class="pill-ok">🔒 抽到 ${escapeHtml(target.name)}</span>` : '<span class="pill-wait">未抽選</span>'}</td>
         <td>${isRevealed ? '<span class="pill-ok">已公布</span>' : '<span class="pill-wait">未公布</span>'}</td>
       `;
+      tr.querySelector(".move-up-btn").addEventListener("click", async () => {
+        try {
+          await apiPost("/api/admin/players/move", { playerId: p.id, direction: "up" }, true);
+          await refreshPublic();
+          await refreshAdmin();
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+      tr.querySelector(".move-down-btn").addEventListener("click", async () => {
+        try {
+          await apiPost("/api/admin/players/move", { playerId: p.id, direction: "down" }, true);
+          await refreshPublic();
+          await refreshAdmin();
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+      tr.querySelector(".rename-btn").addEventListener("click", async () => {
+        const nextName = prompt("輸入新的隊員名字（不會影響已填寫的許願與抽籤）：", p.name);
+        if (!nextName || nextName.trim() === p.name) return;
+        try {
+          await apiPost("/api/admin/players/rename", { playerId: p.id, name: nextName.trim() }, true);
+          await refreshPublic();
+          await refreshAdmin();
+          showToast(`已改名為：${nextName.trim()}`);
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
       const unlockBtn = tr.querySelector(".unlock-btn");
       if (unlockBtn) {
         unlockBtn.addEventListener("click", async () => {
