@@ -456,15 +456,15 @@
   }
 
   // ==================== Modal ====================
-  function isHintValidChinese(hint) {
-    if (!hint) return false;
-    if (/[a-zA-Z]/.test(hint)) return false;
-    return /[\u4e00-\u9fff]/.test(hint);
+  function isGiftValidChinese(gift) {
+    if (!gift) return false;
+    if (/[a-zA-Z]/.test(gift)) return false;
+    return /[\u4e00-\u9fff]/.test(gift);
   }
 
-  function validateHintLive() {
-    const input = document.getElementById("modalHintInput");
-    const errEl = document.getElementById("modalHintError");
+  function validateGiftLive() {
+    const input = document.getElementById("modalGiftInput");
+    const errEl = document.getElementById("modalGiftError");
     const val = input.value.trim();
     const hasEnglish = /[a-zA-Z]/.test(val);
     const invalid = hasEnglish || (val.length > 0 && !/[\u4e00-\u9fff]/.test(val));
@@ -479,8 +479,8 @@
     document.getElementById("modalGiftInput").value = "";
     document.getElementById("modalZhuyinInput").value = "";
     document.getElementById("modalHintInput").value = "";
-    document.getElementById("modalHintInput").classList.remove("is-invalid");
-    document.getElementById("modalHintError").classList.add("is-hidden");
+    document.getElementById("modalGiftInput").classList.remove("is-invalid");
+    document.getElementById("modalGiftError").classList.add("is-hidden");
     document.getElementById("wishModal").classList.remove("is-hidden");
     document.getElementById("modalGiftInput").focus();
   }
@@ -569,6 +569,7 @@
   });
 
   document.getElementById("modalGiftInput").addEventListener("input", (e) => {
+    validateGiftLive();
     const val = e.target.value;
     clearTimeout(zhuyinTimer);
     zhuyinTimer = setTimeout(async () => {
@@ -581,8 +582,6 @@
     }, 100);
   });
 
-  document.getElementById("modalHintInput").addEventListener("input", validateHintLive);
-
   document.getElementById("btnCloseModal").addEventListener("click", closeWishModal);
   document.getElementById("btnCancelModal").addEventListener("click", closeWishModal);
 
@@ -592,11 +591,11 @@
     const zhuyin = document.getElementById("modalZhuyinInput").value.trim();
     const hint = document.getElementById("modalHintInput").value.trim();
     if (!gift) return showToast("請輸入想收到的禮物全名！");
-    if (!hint) return showToast("請輸入提示（例如：生活用品）！");
-    if (!isHintValidChinese(hint)) {
-      validateHintLive();
-      return showToast("⚠️ 提示請用中文填寫，不能包含英文喔！");
+    if (!isGiftValidChinese(gift)) {
+      validateGiftLive();
+      return showToast("⚠️ 禮物全名請用中文填寫，不能包含英文喔！");
     }
+    if (!hint) return showToast("請輸入提示（例如：生活用品）！");
 
     try {
       const res = await apiPost("/api/public/wish", {

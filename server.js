@@ -210,8 +210,8 @@ app.post("/api/public/wish", async (req, res) => {
     if (!cleanGift || !cleanHint) {
       return res.status(400).json({ error: "請填寫禮物全名與提示" });
     }
-    if (/[a-zA-Z]/.test(cleanHint) || !/[\u4e00-\u9fff]/.test(cleanHint)) {
-      return res.status(400).json({ error: "提示請用中文填寫，不能包含英文喔！" });
+    if (/[a-zA-Z]/.test(cleanGift) || !/[\u4e00-\u9fff]/.test(cleanGift)) {
+      return res.status(400).json({ error: "禮物全名請用中文填寫，不能包含英文喔！" });
     }
 
     player.gift = cleanGift;
