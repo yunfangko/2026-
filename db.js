@@ -21,6 +21,7 @@ function createInitialDb() {
   const now = new Date();
   const s1Close = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);
   const s2Open = new Date(now.getTime() + 4 * 24 * 60 * 60 * 1000);
+  const s2Close = new Date(now.getTime() + 6 * 24 * 60 * 60 * 1000);
 
   return {
     adminPin: process.env.ADMIN_PIN || "2026",
@@ -28,6 +29,7 @@ function createInitialDb() {
     autoSchedule: false,
     stage1Close: toLocalInputValue(s1Close),
     stage2Open: toLocalInputValue(s2Open),
+    stage2Close: toLocalInputValue(s2Close),
     players: DEFAULT_PLAYERS_20.map((name, idx) => ({
       id: `p_${idx + 1}`,
       name,
@@ -88,6 +90,7 @@ async function loadDb() {
       autoSchedule: Boolean(cfg.auto_schedule),
       stage1Close: cfg.stage1_close || "",
       stage2Open: cfg.stage2_open || "",
+      stage2Close: cfg.stage2_close || "",
       players: (rows || []).map((r) => ({
         id: r.id,
         name: r.name,
@@ -130,6 +133,7 @@ async function saveDb(data) {
       auto_schedule: Boolean(data.autoSchedule),
       stage1_close: data.stage1Close || "",
       stage2_open: data.stage2Open || "",
+      stage2_close: data.stage2Close || "",
       reveal_order: data.revealOrder || [],
       reveal_index: data.revealIndex || 0,
       reveal_answer_shown: Boolean(data.revealAnswerShown),

@@ -16,10 +16,12 @@ function getEffectiveStage(data) {
   if (!data.autoSchedule) return data.manualStage;
   if (data.manualStage === "3") return "3";
   const now = Date.now();
-  const t1 = Date.parse(data.stage1Close);
-  const t2 = Date.parse(data.stage2Open);
-  if (!Number.isNaN(t2) && now >= t2) return "2";
-  if (!Number.isNaN(t1) && now >= t1) return "1.5";
+  const t1Close = Date.parse(data.stage1Close);
+  const t2Open = Date.parse(data.stage2Open);
+  const t2Close = Date.parse(data.stage2Close);
+  if (!Number.isNaN(t2Close) && now >= t2Close) return "2.5";
+  if (!Number.isNaN(t2Open) && now >= t2Open) return "2";
+  if (!Number.isNaN(t1Close) && now >= t1Close) return "1.5";
   return "1";
 }
 
@@ -150,6 +152,7 @@ function buildPublicState(data) {
     autoSchedule: Boolean(data.autoSchedule),
     stage1Close: data.stage1Close,
     stage2Open: data.stage2Open,
+    stage2Close: data.stage2Close || "",
     players: publicPlayers,
     stage3
   };
@@ -163,6 +166,7 @@ function buildAdminState(data) {
     autoSchedule: data.autoSchedule,
     stage1Close: data.stage1Close,
     stage2Open: data.stage2Open,
+    stage2Close: data.stage2Close || "",
     players: data.players,
     revealOrder: data.revealOrder,
     revealIndex: data.revealIndex,
@@ -319,11 +323,12 @@ app.get("/api/admin/state", requireAdmin, (req, res) => {
 
 app.post("/api/admin/schedule", requireAdmin, async (req, res) => {
   try {
-    const { autoSchedule, manualStage, stage1Close, stage2Open } = req.body || {};
+    const { autoSchedule, manualStage, stage1Close, stage2Open, stage2Close } = req.body || {};
     if (typeof autoSchedule === "boolean") db.autoSchedule = autoSchedule;
-    if (["1", "1.5", "2", "3"].includes(manualStage)) db.manualStage = manualStage;
+    if (["1", "1.5", "2", "2.5", "3"].includes(manualStage)) db.manualStage = manualStage;
     if (typeof stage1Close === "string") db.stage1Close = stage1Close;
     if (typeof stage2Open === "string") db.stage2Open = stage2Open;
+    if (typeof stage2Close === "string") db.stage2Close = stage2Close;
     if (db.manualStage === "3") ensureRevealOrder(db);
     await saveDb(db);
     res.json({ ok: true, adminState: buildAdminState(db), publicState: buildPublicState(db) });

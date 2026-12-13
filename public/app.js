@@ -91,6 +91,7 @@
       "1": "第一階段：許願填寫",
       "1.5": "過渡鎖定：等待抽選",
       "2": "第二階段：線上抽選",
+      "2.5": "過渡鎖定：抽選已截止",
       "3": "第三階段：當天公布"
     };
     document.getElementById("headerStagePill").textContent = stageNames[stage] || "";
@@ -125,6 +126,11 @@
         title: "抽出你的交換禮物對象！",
         desc: "每人限抽 1 次，保證不抽到自己、不重複、全員皆配對。抽出後顯示注音與提示並立即鎖定！"
       },
+      "2.5": {
+        tag: "STAGE 2 CLOSED · 等待當天開獎",
+        title: "第二階段抽選已截止，敬請期待聖誕開獎！",
+        desc: "所有抽選配對已鎖定完成，請準備好你的禮物，等待當天第三階段大揭曉！"
+      },
       "3": {
         tag: "STAGE 3 · 當天開獎公布",
         title: "2026北科女籃聖誕交換禮物大揭曉！",
@@ -138,17 +144,26 @@
     document.getElementById("frontStageDesc").textContent = info.desc;
     document.getElementById("frontScheduleInfo").innerHTML =
       `<div>Stage 1 截止：<strong>${formatDateDisplay(publicState.stage1Close)}</strong></div>` +
-      `<div>Stage 2 開放：<strong>${formatDateDisplay(publicState.stage2Open)}</strong></div>`;
+      `<div>Stage 2 開放：<strong>${formatDateDisplay(publicState.stage2Open)}</strong></div>` +
+      `<div>Stage 2 截止：<strong>${formatDateDisplay(publicState.stage2Close)}</strong></div>`;
 
     document.getElementById("frontStage1").classList.toggle("is-hidden", stage !== "1");
-    document.getElementById("frontStageLocked").classList.toggle("is-hidden", stage !== "1.5");
+    document.getElementById("frontStageLocked").classList.toggle("is-hidden", stage !== "1.5" && stage !== "2.5");
     document.getElementById("frontStage2").classList.toggle("is-hidden", stage !== "2");
     document.getElementById("frontStage3").classList.toggle("is-hidden", stage !== "3");
 
     if (stage === "1") renderFrontStage1();
     if (stage === "1.5") {
+      document.querySelector("#frontStageLocked h3").textContent = "第一階段許願已截止，準備進入抽選！";
+      document.querySelector("#frontStageLocked p").textContent = "所有禮物清單已鎖定，請等待主辦人開放第二階段聖誕抽選。";
       document.getElementById("lockedScheduleDetail").textContent =
         `預計開放抽選時間：${formatDateDisplay(publicState.stage2Open)}`;
+    }
+    if (stage === "2.5") {
+      document.querySelector("#frontStageLocked h3").textContent = "第二階段抽選已截止，準備當天開獎！";
+      document.querySelector("#frontStageLocked p").textContent = "所有交換禮物配對已鎖定，請帶著你的禮物期待第三階段當天揭曉！";
+      document.getElementById("lockedScheduleDetail").textContent =
+        `第二階段截止時間：${formatDateDisplay(publicState.stage2Close)}`;
     }
     if (stage === "2") renderFrontStage2();
     if (stage === "3") renderFrontStage3();
@@ -309,6 +324,7 @@
     document.getElementById("chkAutoSchedule").checked = adminState.autoSchedule;
     document.getElementById("inputStage1Close").value = adminState.stage1Close;
     document.getElementById("inputStage2Open").value = adminState.stage2Open;
+    document.getElementById("inputStage2Close").value = adminState.stage2Close || "";
     document.getElementById("selectManualStage").value = adminState.manualStage;
     document.getElementById("selectManualStage").disabled =
       adminState.autoSchedule && adminState.stage !== "3";
@@ -638,7 +654,8 @@
           autoSchedule: document.getElementById("chkAutoSchedule").checked,
           manualStage: document.getElementById("selectManualStage").value,
           stage1Close: document.getElementById("inputStage1Close").value,
-          stage2Open: document.getElementById("inputStage2Open").value
+          stage2Open: document.getElementById("inputStage2Open").value,
+          stage2Close: document.getElementById("inputStage2Close").value
         },
         true
       );
@@ -655,6 +672,7 @@
   document.getElementById("selectManualStage").addEventListener("change", saveSchedule);
   document.getElementById("inputStage1Close").addEventListener("change", saveSchedule);
   document.getElementById("inputStage2Open").addEventListener("change", saveSchedule);
+  document.getElementById("inputStage2Close").addEventListener("change", saveSchedule);
 
   document.getElementById("btnChangePin").addEventListener("click", async () => {
     const newPin = document.getElementById("inputNewPin").value.trim();

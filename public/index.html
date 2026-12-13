@@ -217,11 +217,16 @@
               <input type="datetime-local" id="inputStage2Open" />
             </div>
             <div class="field-group">
+              <label for="inputStage2Close">Stage 2 Close（抽選截止時間）</label>
+              <input type="datetime-local" id="inputStage2Close" />
+            </div>
+            <div class="field-group">
               <label for="selectManualStage">目前活動階段</label>
               <select id="selectManualStage">
                 <option value="1">第一階段：許願填寫（前台開放登記）</option>
                 <option value="1.5">過渡鎖定：Stage 1 已截止、等待 Stage 2</option>
                 <option value="2">第二階段：線上抽選（1對1配對鎖定）</option>
+                <option value="2.5">過渡鎖定：Stage 2 已截止、等待當天開獎</option>
                 <option value="3">第三階段：當天開獎公布（逐一揭曉）</option>
               </select>
             </div>

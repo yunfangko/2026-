@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS public.ntut_gift_config (
   auto_schedule BOOLEAN NOT NULL DEFAULT FALSE,
   stage1_close TEXT NOT NULL DEFAULT '',
   stage2_open TEXT NOT NULL DEFAULT '',
+  stage2_close TEXT NOT NULL DEFAULT '',
   reveal_order JSONB NOT NULL DEFAULT '[]'::jsonb,
   reveal_index INTEGER NOT NULL DEFAULT 0,
   reveal_answer_shown BOOLEAN NOT NULL DEFAULT FALSE,
