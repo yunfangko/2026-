@@ -440,12 +440,31 @@
   }
 
   // ==================== Modal ====================
+  function isHintValidChinese(hint) {
+    if (!hint) return false;
+    if (/[a-zA-Z]/.test(hint)) return false;
+    return /[\u4e00-\u9fff]/.test(hint);
+  }
+
+  function validateHintLive() {
+    const input = document.getElementById("modalHintInput");
+    const errEl = document.getElementById("modalHintError");
+    const val = input.value.trim();
+    const hasEnglish = /[a-zA-Z]/.test(val);
+    const invalid = hasEnglish || (val.length > 0 && !/[\u4e00-\u9fff]/.test(val));
+    input.classList.toggle("is-invalid", invalid);
+    errEl.classList.toggle("is-hidden", !invalid);
+    return !invalid && val.length > 0;
+  }
+
   function openWishModal(playerId, playerName) {
     activeWishPlayerId = playerId;
     document.getElementById("modalPlayerName").textContent = playerName;
     document.getElementById("modalGiftInput").value = "";
     document.getElementById("modalZhuyinInput").value = "";
     document.getElementById("modalHintInput").value = "";
+    document.getElementById("modalHintInput").classList.remove("is-invalid");
+    document.getElementById("modalHintError").classList.add("is-hidden");
     document.getElementById("wishModal").classList.remove("is-hidden");
     document.getElementById("modalGiftInput").focus();
   }
@@ -546,6 +565,8 @@
     }, 100);
   });
 
+  document.getElementById("modalHintInput").addEventListener("input", validateHintLive);
+
   document.getElementById("btnCloseModal").addEventListener("click", closeWishModal);
   document.getElementById("btnCancelModal").addEventListener("click", closeWishModal);
 
@@ -556,6 +577,10 @@
     const hint = document.getElementById("modalHintInput").value.trim();
     if (!gift) return showToast("請輸入想收到的禮物全名！");
     if (!hint) return showToast("請輸入提示（例如：生活用品）！");
+    if (!isHintValidChinese(hint)) {
+      validateHintLive();
+      return showToast("⚠️ 提示請用中文填寫，不能包含英文喔！");
+    }
 
     try {
       const res = await apiPost("/api/public/wish", {

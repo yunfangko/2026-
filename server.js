@@ -206,6 +206,9 @@ app.post("/api/public/wish", async (req, res) => {
     if (!cleanGift || !cleanHint) {
       return res.status(400).json({ error: "請填寫禮物全名與提示" });
     }
+    if (/[a-zA-Z]/.test(cleanHint) || !/[\u4e00-\u9fff]/.test(cleanHint)) {
+      return res.status(400).json({ error: "提示請用中文填寫，不能包含英文喔！" });
+    }
 
     player.gift = cleanGift;
     player.zhuyin = String(zhuyin || "").trim() || toZhuyinInitials(cleanGift);
@@ -238,7 +241,9 @@ app.post("/api/public/draw", async (req, res) => {
     }
 
     const targetId = pickValidTargetFor(db, player.id);
-    if (!targetId) return res.status(500).json({ error: "配對發生異常，請聯繫主辦人" });
+    if (!targetId || targetId === player.id) {
+      return res.status(500).json({ error: "配對發生異常，請聯繫主辦人" });
+    }
 
     player.drawnTargetId = targetId;
     player.drawnAt = new Date().toISOString();
